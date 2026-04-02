@@ -1,5 +1,5 @@
-import { Request, Response, NextFunction } from "express";
-const jwt = require("jsonwebtoken");
+import type { Request, Response, NextFunction } from "express";
+import jwt from 'jsonwebtoken';
 
 
 const JWT_SECRET = "supersecretkey";
@@ -36,6 +36,8 @@ export function validateRegister(req: Request, res: Response, next: NextFunction
 // Middleware for login
 export function validateLogin(req: Request, res: Response, next: NextFunction) {
   const { email, password } = req.body;
+
+  console.log(email,password);
 
   if (!email || !password) {
     return res.status(400).json({ error: "Email and password are required." });

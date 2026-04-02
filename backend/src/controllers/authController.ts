@@ -1,9 +1,9 @@
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
 import bcrypt from "bcrypt";
-import Student from "../models/Student";
-import Teacher from "../models/Teacher";
+import Student from "../models/Student.ts";
+import Teacher from "../models/Teacher.ts";
 
-const jwt = require("jsonwebtoken");
+import jwt  from 'jsonwebtoken';
 
 const SALT_ROUNDS = 10;
 const JWT_SECRET = "supersecretkey";
@@ -64,8 +64,8 @@ export const login = async (req: Request, res: Response) => {
 
     try {
         let user;
-
-        if (role == 'student') {
+        console.log(role);
+        if (role === 'student') {
             user = await Student.findOne({ email });
         } else if (role === 'teacher') {
             user = await Teacher.findOne({ email });
@@ -82,7 +82,7 @@ export const login = async (req: Request, res: Response) => {
             return res.status(401).json({ error: "Invalid credentials" });
         }
 
-        const token = jwt.sigh(
+        const token = jwt.sign(
             {
                 id: user._id,name: user.name, email: user.email, role
             },

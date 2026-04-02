@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import axios from "axios";
 
 interface Student {
-  id: string;
+  _id: string;   // ✅ FIX
   name: string;
 }
 
@@ -12,6 +13,7 @@ interface Cohort {
 }
 
 export default function TeacherDashboard() {
+  const [error,setError] = useState<String | null>(null);
   const [cohorts, setCohorts] = useState<Cohort[]>([
     {
       _id: "1",
@@ -32,6 +34,50 @@ export default function TeacherDashboard() {
       students: [{ id: "4", name: "John" }],
     },
   ]);
+
+  useEffect(() => {
+  const fetchCohorts = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const response = await axios.get(
+        "http://localhost:5000/teacher/cohorts",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      // ✅ normalize data (IMPORTANT)
+      const formatted = response.data.map((c: any) => ({
+        _id: c._id,
+        name: c.name,
+        students: c.students.map((s: any) => ({
+          id: s._id,   // 👈 convert _id → id for UI
+          name: s.name,
+        })),
+      }));
+
+      setCohorts(formatted);
+      setError(null);
+    } catch (error) {
+      console.log("Error Fetching Cohorts !!");
+      setError("Failed to fetch Cohorts");
+    }
+  };
+
+  fetchCohorts(); // ✅ CALL IT
+}, []);
+
+  useEffect(()=> {
+    if(error) {
+      const timer = setTimeout(()=>{
+        setError(null);
+      }, 10000);
+      return ()=> clearTimeout(timer);
+    }
+  },[error]);
 
   const [selected, setSelected] = useState<Cohort | null>(null);
   const [newStudent, setNewStudent] = useState("");
@@ -65,20 +111,20 @@ export default function TeacherDashboard() {
   };
 
   const removeStudent = (id: string) => {
-    if (!selected) return;
+  if (!selected) return;
 
-    const updated = cohorts.map((c) =>
-      c._id === selected._id
-        ? { ...c, students: c.students.filter((s) => s.id !== id) }
-        : c
-    );
+  const updated = cohorts.map((c) =>
+    c._id === selected._id
+      ? { ...c, students: c.students.filter((s) => s.id !== id) }
+      : c
+  );
 
-    setCohorts(updated);
-    setSelected({
-      ...selected,
-      students: selected.students.filter((s) => s.id !== id),
-    });
-  };
+  setCohorts(updated);
+  setSelected({
+    ...selected,
+    students: selected.students.filter((s) => s.id !== id),
+  });
+};
 
   return (
     <>
@@ -145,6 +191,21 @@ export default function TeacherDashboard() {
           background: rgba(99, 102, 241, 0.7);
         }
       `}</style>
+
+      <>
+      {error && (
+        <div style={{
+          backgroundColor: '#fee2e2',
+          color: '#b91c1c',
+          padding: '10px',
+          borderRadius: '5px',
+          marginBottom: '10px'
+        }}>
+          <p>{error}</p>
+          <button onClick={()=>  setError(null)}>x</button>
+        </div>
+      )}
+      </>
 
       <div style={styles.page}>
         <div style={styles.header}>
